@@ -81,7 +81,7 @@ What the Evidence and AI Investigator tabs add:
 
 - **Evidence intake:** drag and drop images, audio, video, PDFs and text notes,
   or paste a text note. Every file is stored locally and hashed with SHA-256.
-- **AI media reading (optional):** with `GEMINI_API_KEY`, Gemini reads images
+- **AI media reading (optional):** with `OPENROUTER_API_KEY`, an OpenRouter model reads images
   (OCR), audio and video (transcription), and PDFs/documents. It returns
   quoted OCR/transcript segments, identifiers, draft claims, risk flags and
   follow-up questions. Without a key, images and audio from the demo bundle
@@ -107,9 +107,9 @@ Try the AI features:
 
 ```bash
 # Windows (Git Bash)
-export GEMINI_API_KEY=your_key_here
+export OPENROUTER_API_KEY=your_key_here
 python multimodal/server.py --port 8080 --demo
-# or copy multimodal/.env.example to multimodal/.env and fill GEMINI_API_KEY
+# or copy multimodal/.env.example to multimodal/.env and fill OPENROUTER_API_KEY
 ```
 
 Check the new module without a key (includes a mocked AI server):

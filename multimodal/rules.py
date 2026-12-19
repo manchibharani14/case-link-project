@@ -350,7 +350,7 @@ def local_analysis(
         mode = "demo-rules"
         note = demo_profile.get("note", "Synthetic demo media. Transcript/OCR text is bundled for offline preview.")
     elif kind in ("image", "audio", "video"):
-        summary = ("Connect GEMINI_API_KEY to let the AI read this " + kind +
+        summary = ("Connect OPENROUTER_API_KEY to let the AI read this " + kind +
                    " and produce OCR, a transcript, and cited findings.")
         note = "File hashed and stored. Text extraction needs AI for this media type."
         status = "needs_ai"
@@ -358,7 +358,7 @@ def local_analysis(
     elif kind == "document":
         text, segments = extract_pdf_text(data)
         if not text.strip():
-            summary = "This PDF has no extractable text (it may be a scan). Connect GEMINI_API_KEY for vision reading."
+            summary = "This PDF has no extractable text (it may be a scan). Connect OPENROUTER_API_KEY for vision reading."
             note = "PDF stored and hashed. No embedded text layer was found."
             status = "needs_ai"
             mode = "none"
@@ -732,7 +732,7 @@ def offline_brief(evidence: list[dict[str, Any]], links: list[dict[str, Any]], r
         parts.append(f"The strongest identifier is {top['display']} ({top['typeLabel']}) with score {top['score']:.0f}/100. "
                      + "; ".join(top["reasons"]) + ".")
     if needs:
-        parts.append(f"{needs} media file(s) need GEMINI_API_KEY for OCR or transcription.")
+        parts.append(f"{needs} media file(s) need OPENROUTER_API_KEY for OCR or transcription.")
     parts.append("A shared identifier is a lead, not proof of guilt. AI drafts need a named investigator before export.")
     return {
         "mode": "rules",

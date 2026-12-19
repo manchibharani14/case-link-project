@@ -167,7 +167,7 @@
       } else {
         notice.className = 'notice';
         const err = snap.lastAiError ? `<br><strong>Last AI error:</strong> ${esc(snap.lastAiError)}` : '';
-        notice.innerHTML = `<strong>Offline rules are active.</strong> ${esc(ai.reason || 'Set GEMINI_API_KEY to turn on AI.')}${err}`;
+        notice.innerHTML = `<strong>Offline rules are active.</strong> ${esc(ai.reason || 'Set OPENROUTER_API_KEY to turn on AI.')}${err}`;
       }
     }
   }
@@ -221,7 +221,7 @@
       ${brief.warning ? `<div class="ask-warning">${esc(brief.warning)}</div>` : ''}
       ${actions ? `<div class="brief-actions">${actions}</div>` : ''}
       ${cites ? `<div class="cite-list">${cites}</div>` : ''}
-      <div class="mono-small" style="margin-top:10px">${brief.mode === 'ai' ? 'Written by AI from the loaded evidence. Check each citation.' : 'Written by offline rules. Connect GEMINI_API_KEY for an AI brief.'}${snap.lastBriefAt ? ' · ' + esc(fmtTime(snap.lastBriefAt)) : ''}</div>`;
+      <div class="mono-small" style="margin-top:10px">${brief.mode === 'ai' ? 'Written by AI from the loaded evidence. Check each citation.' : 'Written by offline rules. Connect OPENROUTER_API_KEY for an AI brief.'}${snap.lastBriefAt ? ' · ' + esc(fmtTime(snap.lastBriefAt)) : ''}</div>`;
   }
 
   function renderAsk() {
@@ -327,7 +327,7 @@
   function segmentsHtml(ev) {
     const segs = ev.segments || [];
     if (!segs.length) {
-      return `<div class="empty-small">${ev.status === 'needs_ai' ? 'No text yet. Connect GEMINI_API_KEY so the AI can read this media.' : 'No readable text or transcript.'}</div>`;
+      return `<div class="empty-small">${ev.status === 'needs_ai' ? 'No text yet. Connect OPENROUTER_API_KEY so the AI can read this media.' : 'No readable text or transcript.'}</div>`;
     }
     return `<div class="seg-list">${segs.map((s) => (
       `<div class="seg" data-seg-label="${esc(s.label || '')}">
@@ -383,11 +383,11 @@
     if ((ev.claims || []).length) {
       claimsHtml = ev.claims.map((c) => claimHtml(ev, c)).join('');
     } else if (ev.status === 'needs_ai') {
-      claimsHtml = `<div class="claim-empty">No AI draft claims yet. This ${esc(ev.kind)} file needs <b>GEMINI_API_KEY</b> for OCR, transcription and claims. The file is already hashed and stored.</div>`;
+      claimsHtml = `<div class="claim-empty">No AI draft claims yet. This ${esc(ev.kind)} file needs <b>OPENROUTER_API_KEY</b> for OCR, transcription and claims. The file is already hashed and stored.</div>`;
     } else if (ev.analysisMode === 'demo-rules') {
-      claimsHtml = `<div class="claim-empty">Offline rules read the bundled OCR / transcript text and found identifiers. Connect <b>GEMINI_API_KEY</b> to get AI draft claims and a written summary.</div>`;
+      claimsHtml = `<div class="claim-empty">Offline rules read the bundled OCR / transcript text and found identifiers. Connect <b>OPENROUTER_API_KEY</b> to get AI draft claims and a written summary.</div>`;
     } else if (ev.analysisMode === 'rules') {
-      claimsHtml = `<div class="claim-empty">Offline rules do not write claims. The extracted identifiers and links below come from this file. Connect <b>GEMINI_API_KEY</b> to let the AI draft cited claims from it.</div>`;
+      claimsHtml = `<div class="claim-empty">Offline rules do not write claims. The extracted identifiers and links below come from this file. Connect <b>OPENROUTER_API_KEY</b> to let the AI draft cited claims from it.</div>`;
     } else {
       claimsHtml = `<div class="claim-empty">The AI found no claim with a direct supporting quote in this file.</div>`;
     }

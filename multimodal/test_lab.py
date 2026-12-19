@@ -48,7 +48,16 @@ class MockGemini(BaseHTTPRequestHandler):
     def do_POST(self):  # noqa: N802
         length = int(self.headers.get("Content-Length") or "0")
         body = json.loads(self.rfile.read(length).decode("utf-8"))
-        system = body.get("systemInstruction", {}).get("parts", [{}])[0].get("text", "")
+        messages = body.get("messages") or []
+        system = ""
+        for m in messages:
+            if m.get("role") == "system":
+                content = m.get("content")
+                if isinstance(content, str):
+                    system = content
+                elif isinstance(content, list):
+                    system = " ".join(str(p.get("text", "")) for p in content if isinstance(p, dict))
+                break
         if "forensic evidence reader" in system:
             payload = MOCK_ANALYSIS
         elif "case brief" in system:
@@ -62,7 +71,7 @@ class MockGemini(BaseHTTPRequestHandler):
                 "answer": "The receipt shows a payment to wealthgain.help@ybl.",
                 "citations": [{"evidenceId": "EV-001", "location": "OCR line 1", "quote": "Paid to wealthgain.help@ybl"}],
             }
-        out = json.dumps({"candidates": [{"content": {"parts": [{"text": json.dumps(payload)}]}}]}).encode("utf-8")
+        out = json.dumps({"choices": [{"message": {"content": json.dumps(payload)}}]}).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(out)))
@@ -90,8 +99,8 @@ class LabTests(unittest.TestCase):
         server.FILES_DIR = root / "files"
         server.FILES_DIR.mkdir(parents=True, exist_ok=True)
         server.STATE_FILE = root / "state.json"
-        os.environ.pop("GEMINI_API_KEY", None)
-        os.environ.pop("GEMINI_API_BASE", None)
+        os.environ.pop("OPENROUTER_API_KEY", None)
+        os.environ.pop("OPENROUTER_BASE", None)
         ai.load_env = lambda: None  # do not pick up a local .env during tests
         self.lab = server.Lab()
 
@@ -117,8 +126,8 @@ class LabTests(unittest.TestCase):
         self.assertTrue(report["ok"], report["issues"])
 
     def test_ai_flow_claims_human_gate_and_export(self):
-        os.environ["GEMINI_API_KEY"] = "test-key"
-        os.environ["GEMINI_API_BASE"] = f"http://127.0.0.1:{self.port}/v1beta"
+        os.environ["OPENROUTER_API_KEY"] = "test-key"
+        os.environ["OPENROUTER_BASE"] = f"http://127.0.0.1:{self.port}/v1"
         ev = self.lab.add_evidence(name="receipt.png", mime="image/png", data=b"fake-png-bytes")
         self.assertEqual(ev["analysisMode"], "ai")
         self.assertEqual(len(ev["claims"]), 1)
@@ -167,8 +176,8 @@ class LabTests(unittest.TestCase):
         self.assertEqual(statuses[claim["id"]], "approved")
 
     def test_ai_failure_falls_back_to_offline_demo_text(self):
-        os.environ["GEMINI_API_KEY"] = "test-key"
-        os.environ["GEMINI_API_BASE"] = "http://127.0.0.1:9/v1beta"  # closed port
+        os.environ["OPENROUTER_API_KEY"] = "test-key"
+        os.environ["OPENROUTER_BASE"] = "http://127.0.0.1:9/v1"  # closed port
         profile = server.DEMO_PROFILES["sample_fraud_call.wav"]
         ev = self.lab.add_evidence(name="call.wav", mime="audio/wav", data=b"RIFFfake", demo_profile=profile, kind="audio")
         self.assertEqual(ev["analysisMode"], "demo-rules")

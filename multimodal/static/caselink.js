@@ -361,7 +361,7 @@
             <li><b>Synthetic data:</b> the 3-network result shows the pipeline works, not its accuracy on real complaints.</li>
             <li><b>Evidence law:</b> the export lists file hashes to help prepare a certificate. It is not a certificate. Section 63(4) BSA needs a hash and an expert's certification.</li>
             <li><b>Fairness:</b> a shared identifier is a lead, not proof of guilt.</li>
-            <li><b>AI:</b> AI drafts need a named investigator. AI identifiers are leads. Set <b>GEMINI_API_KEY</b> for AI reading and Q&amp;A.</li>
+            <li><b>AI:</b> AI drafts need a named investigator. AI identifiers are leads. Set <b>OPENROUTER_API_KEY</b> for AI reading and Q&amp;A.</li>
             <li><b>Local only:</b> no login, roles or encryption. Never load real victim data.</li>
           </ul>
         </section>
@@ -824,7 +824,7 @@
     const evs = currentEvidence();
     const notice = ai.enabled
       ? `<div class="notice ai"><strong>AI is live (${esc(ai.model || ai.provider)}).</strong> AI reads images, audio, video and PDFs, and drafts cited claims. Review every quote.</div>`
-      : `<div class="notice"><strong>Offline rules.</strong> ${esc(ai.reason ? ai.reason.replace(/^Offline rules are active\.\s*/i, '') : 'Set GEMINI_API_KEY to turn on AI.')}${l.lastAiError ? `<br><strong>Last AI error:</strong> ${esc(l.lastAiError)}` : ''}</div>`;
+      : `<div class="notice"><strong>Offline rules.</strong> ${esc(ai.reason ? ai.reason.replace(/^Offline rules are active\.\s*/i, '') : 'Set OPENROUTER_API_KEY to turn on AI.')}${l.lastAiError ? `<br><strong>Last AI error:</strong> ${esc(l.lastAiError)}` : ''}</div>`;
     return `
       <section class="panel upload-panel">
           <div class="panel-head">
@@ -949,14 +949,14 @@
     }
     let claimsHtml;
     if ((ev.claims || []).length) claimsHtml = ev.claims.map(claimHtmlMedia).join('');
-    else if (ev.status === 'needs_ai') claimsHtml = `<div class="claim-empty">No AI draft claims yet. This ${esc(ev.kind)} file needs <b>GEMINI_API_KEY</b> for OCR, transcription and claims. The file is already hashed and stored.</div>`;
-    else if (ev.analysisMode === 'demo-rules') claimsHtml = `<div class="claim-empty">Offline rules read the bundled OCR / transcript text and found identifiers. Connect <b>GEMINI_API_KEY</b> to get AI draft claims and a written summary.</div>`;
-    else if (ev.analysisMode === 'rules') claimsHtml = `<div class="claim-empty">Offline rules do not write claims. The extracted identifiers and links below come from this file. Connect <b>GEMINI_API_KEY</b> to let the AI draft cited claims from it.</div>`;
+    else if (ev.status === 'needs_ai') claimsHtml = `<div class="claim-empty">No AI draft claims yet. This ${esc(ev.kind)} file needs <b>OPENROUTER_API_KEY</b> for OCR, transcription and claims. The file is already hashed and stored.</div>`;
+    else if (ev.analysisMode === 'demo-rules') claimsHtml = `<div class="claim-empty">Offline rules read the bundled OCR / transcript text and found identifiers. Connect <b>OPENROUTER_API_KEY</b> to get AI draft claims and a written summary.</div>`;
+    else if (ev.analysisMode === 'rules') claimsHtml = `<div class="claim-empty">Offline rules do not write claims. The extracted identifiers and links below come from this file. Connect <b>OPENROUTER_API_KEY</b> to let the AI draft cited claims from it.</div>`;
     else claimsHtml = `<div class="claim-empty">The AI found no claim with a direct supporting quote in this file.</div>`;
 
     const segs = ev.segments || [];
     const segmentsHtml = segs.length ? `<div class="seg-list">${segs.map((s) => `<div class="seg" data-seg-label="${esc(s.label || '')}"><div class="seg-label">${esc(s.label || 'Segment')}</div><div>${s.speaker ? `<span class="seg-speaker">${esc(s.speaker)}</span>` : ''}<div class="seg-text">${highlight(s.text || '', state.query)}</div></div></div>`).join('')}</div>`
-      : `<div class="empty-small">${ev.status === 'needs_ai' ? 'No text yet. Connect GEMINI_API_KEY so the AI can read this media.' : 'No readable text or transcript.'}</div>`;
+      : `<div class="empty-small">${ev.status === 'needs_ai' ? 'No text yet. Connect OPENROUTER_API_KEY so the AI can read this media.' : 'No readable text or transcript.'}</div>`;
     const ids = ev.identifiers || [];
     const idsHtml = ids.length ? `<div class="id-table">
         <div class="id-row head"><div>Type</div><div>Value</div><div>Quote &amp; location</div></div>
@@ -1078,7 +1078,7 @@
          ${brief.warning ? `<div class="ask-warning">${esc(brief.warning)}</div>` : ''}
          ${(brief.actions || []).length ? `<div class="brief-actions">${brief.actions.map((a, i) => `<div class="brief-action"><span class="num">${String(i + 1).padStart(2, '0')}</span><span>${esc(a)}</span></div>`).join('')}</div>` : ''}
          ${(brief.citations || []).length ? `<div class="cite-list">${brief.citations.map((c) => citeButtonHtml(c, 'brief')).join('')}</div>` : ''}
-         <div class="mono-small" style="margin-top:10px">${brief.mode === 'ai' ? 'Written by AI from the loaded evidence. Check each citation.' : 'Written by offline rules. Connect GEMINI_API_KEY for an AI brief.'}${l.lastBriefAt ? ' · ' + esc(fmtTime(l.lastBriefAt)) : ''}</div>`
+         <div class="mono-small" style="margin-top:10px">${brief.mode === 'ai' ? 'Written by AI from the loaded evidence. Check each citation.' : 'Written by offline rules. Connect OPENROUTER_API_KEY for an AI brief.'}${l.lastBriefAt ? ' · ' + esc(fmtTime(l.lastBriefAt)) : ''}</div>`
       : '<div class="empty-small">No case brief yet. Load the demo media or add evidence, then refresh the brief.</div>';
 
     const features = [
@@ -1092,11 +1092,11 @@
     return `
       <section class="panel">
         <div class="panel-title-row">
-          <div><h2>AI Investigator <span class="pill inline-pill ${ai.enabled ? 'solid' : 'outline'}">${ai.enabled ? 'AI LIVE · ' + esc(String(ai.provider || '').toUpperCase()) : 'OFFLINE RULES'}</span></h2><p class="sub">${ai.enabled ? 'Gemini model ' + esc(ai.model || '') + ' reads media and answers questions. Every answer must quote the evidence.' : esc((ai.reason || 'Set GEMINI_API_KEY to turn on AI reading and answers.').replace(/^Offline rules are active\.\s*/i, ''))}</p></div>
+          <div><h2>AI Investigator <span class="pill inline-pill ${ai.enabled ? 'solid' : 'outline'}">${ai.enabled ? 'AI LIVE · ' + esc(String(ai.provider || '').toUpperCase()) : 'OFFLINE RULES'}</span></h2><p class="sub">${ai.enabled ? 'AI model ' + esc(ai.model || '') + ' reads media and answers questions. Every answer must quote the evidence.' : esc((ai.reason || 'Set OPENROUTER_API_KEY to turn on AI reading and answers.').replace(/^Offline rules are active\.\s*/i, ''))}</p></div>
           <button class="btn ghost small" type="button" data-act="tab" data-tab="evidence">OPEN EVIDENCE →</button>
         </div>
         <div class="ai-feature-list">${features.map((f) => `<div class="ai-feature"><b>${f[0]}</b><p>${f[1]}</p></div>`).join('')}</div>
-        <div class="code-line">export GEMINI_API_KEY=your_key_here &amp;&amp; python multimodal/server.py --port 8080 --demo</div>
+        <div class="code-line">export OPENROUTER_API_KEY=your_key_here &amp;&amp; python multimodal/server.py --port 8080 --demo</div>
         <div class="mini-note">AI only proposes text, identifiers and claims. Citations are checked before display. Evidence is treated as untrusted data and the model has no tools.</div>
       </section>
 

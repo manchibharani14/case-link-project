@@ -1,6 +1,6 @@
-"""Optional AI layer for the Evidence Lab (Google Gemini REST API).
+"""Optional AI layer for the Evidence Lab (OpenRouter, OpenAI-compatible API).
 
-Set GEMINI_API_KEY to turn it on. Without a key the lab runs offline rules.
+Set OPENROUTER_API_KEY to turn it on. Without a key the lab runs offline rules.
 The model only proposes transcript, OCR, identifiers and draft claims.
 It has no tool to approve, delete, send, or export anything.
 """
@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LAB_DIR = Path(__file__).resolve().parent
 
 MAX_INLINE_BYTES = 14 * 1024 * 1024  # keep base64 request under ~20 MB
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "google/gemini-3.5-flash"
 
 
 class AIError(Exception):
@@ -52,21 +52,21 @@ def load_env() -> None:
 
 def ai_status() -> dict[str, Any]:
     load_env()
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
-    model = os.environ.get("GEMINI_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
+    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    model = os.environ.get("OPENROUTER_MODEL", DEFAULT_MODEL).strip() or DEFAULT_MODEL
     if key:
-        return {"enabled": True, "provider": "gemini", "model": model, "reason": "GEMINI_API_KEY is set."}
+        return {"enabled": True, "provider": "openrouter", "model": model, "reason": "OPENROUTER_API_KEY is set."}
     return {
         "enabled": False,
-        "provider": "gemini",
+        "provider": "openrouter",
         "model": model,
-        "reason": "GEMINI_API_KEY is not set. Offline rules are active. Add the key to the environment or .env, then restart.",
+        "reason": "OPENROUTER_API_KEY is not set. Offline rules are active. Add the key to the environment or .env, then restart.",
     }
 
 
 def _endpoint(model: str) -> str:
-    base = os.environ.get("GEMINI_API_BASE", "https://generativelanguage.googleapis.com/v1beta").rstrip("/")
-    return f"{base}/models/{model}:generateContent"
+    base = os.environ.get("OPENROUTER_BASE", "https://openrouter.ai/api/v1").rstrip("/")
+    return f"{base}/chat/completions"
 
 
 def _extract_json(text: str) -> Any:
@@ -86,24 +86,66 @@ def _extract_json(text: str) -> Any:
     raise AIError("The AI returned a response that was not valid JSON.")
 
 
-def _gemini(parts: list[dict[str, Any]], *, system: str, timeout: int = 150) -> Any:
+def _to_openai_parts(parts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Convert Gemini-style parts to OpenAI chat-completion content parts."""
+    out: list[dict[str, Any]] = []
+    for part in parts:
+        if not isinstance(part, dict):
+            continue
+        if "text" in part and part.get("text") is not None:
+            out.append({"type": "text", "text": str(part["text"])})
+            continue
+        inline = part.get("inline_data") or part.get("inlineData")
+        if isinstance(inline, dict):
+            mime = str(inline.get("mime_type") or inline.get("mimeType") or "application/octet-stream")
+            data = str(inline.get("data") or "")
+            if not data:
+                continue
+            if mime.startswith("image/"):
+                out.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{data}"}})
+            elif mime.startswith("audio/"):
+                fmt = mime.split("/", 1)[-1].split(";")[0].strip().lower()
+                if fmt == "mpeg":
+                    fmt = "mp3"
+                out.append({"type": "input_audio", "input_audio": {"data": data, "format": fmt}})
+            elif mime == "application/pdf":
+                out.append({"type": "file", "file": {"filename": "evidence.pdf", "file_data": f"data:application/pdf;base64,{data}"}})
+            # Video and other types are not sent inline; rely on the text already in the prompt.
+    return out
+
+
+def _chat(parts: list[dict[str, Any]], *, system: str, timeout: int = 150) -> Any:
     status = ai_status()
     if not status["enabled"]:
         raise AIError(status["reason"])
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    content = _to_openai_parts(parts)
+    if not content:
+        content = [{"type": "text", "text": ""}]
     body = {
-        "systemInstruction": {"parts": [{"text": system}]},
-        "contents": [{"role": "user", "parts": parts}],
-        "generationConfig": {
-            "temperature": 0.1,
-            "responseMimeType": "application/json",
-            "maxOutputTokens": 4096,
-        },
+        "model": status["model"],
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": content},
+        ],
+        "temperature": 0.1,
+        "max_tokens": 1024,
+        "response_format": {"type": "json_object"},
     }
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + key,
+    }
+    referer = os.environ.get("OPENROUTER_SITE_URL", "").strip()
+    if referer:
+        headers["HTTP-Referer"] = referer
+    title = os.environ.get("OPENROUTER_APP_NAME", "Case Link").strip()
+    if title:
+        headers["X-Title"] = title
     req = urllib.request.Request(
-        _endpoint(status["model"]) + "?key=" + key,
+        _endpoint(status["model"]),
         data=json.dumps(body).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers=headers,
         method="POST",
     )
     try:
@@ -113,23 +155,26 @@ def _gemini(parts: list[dict[str, Any]], *, system: str, timeout: int = 150) -> 
         detail = ""
         try:
             err = json.loads(exc.read().decode("utf-8"))
-            detail = err.get("error", {}).get("message", "")
+            detail = err.get("error", {}).get("message", "") if isinstance(err, dict) else ""
         except Exception:
             pass
         raise AIError(f"AI request failed (HTTP {exc.code}){': ' + detail if detail else ''}.") from exc
     except Exception as exc:
         raise AIError(f"AI request failed: {exc}") from exc
 
-    candidates = payload.get("candidates") or []
-    if not candidates:
-        raise AIError("The AI returned no candidates. Check the model name and quota.")
-    chunks: list[str] = []
-    for part in candidates[0].get("content", {}).get("parts", []) or []:
-        if isinstance(part, dict) and part.get("text"):
-            chunks.append(str(part["text"]))
-    if not chunks:
+    choices = payload.get("choices") or []
+    if not choices:
+        raise AIError("The AI returned no choices. Check the model name and quota.")
+    message = choices[0].get("message") or {}
+    raw_content = message.get("content")
+    if isinstance(raw_content, list):
+        chunks = [str(p.get("text", "")) for p in raw_content if isinstance(p, dict)]
+        text = "".join(chunks)
+    else:
+        text = str(raw_content or "")
+    if not text.strip():
         raise AIError("The AI returned an empty response.")
-    return _extract_json("".join(chunks))
+    return _extract_json(text)
 
 
 _ANALYSIS_SYSTEM = """You are a forensic evidence reader for a fraud investigation demo.
@@ -181,7 +226,7 @@ def analyze_with_ai(*, name: str, mime: str, kind: str, data: bytes, local_text:
         elif not local_text:
             raise AIError("This PDF is larger than 14 MB and has no extractable text. Split it into smaller files.")
     # For text evidence, the text is already in the prompt above.
-    return _gemini(parts, system=_ANALYSIS_SYSTEM, timeout=180)
+    return _chat(parts, system=_ANALYSIS_SYSTEM, timeout=180)
 
 
 def _default_mime(name: str) -> str:
@@ -222,7 +267,7 @@ Use 2-5 citations with short exact quotes that support the brief."""
 
 def case_brief_with_ai(evidence: list[dict[str, Any]]) -> dict[str, Any]:
     context = _compact_evidence(evidence)
-    raw = _gemini(
+    raw = _chat(
         [{"text": "Build a short case brief from this evidence:\n\n" + context}],
         system=_BRIEF_SYSTEM,
         timeout=120,
@@ -248,7 +293,7 @@ Include 1-4 citations when the answer relies on evidence."""
 
 def ask_with_ai(question: str, evidence: list[dict[str, Any]]) -> dict[str, Any]:
     context = _compact_evidence(evidence)
-    raw = _gemini(
+    raw = _chat(
         [{"text": "Investigator question: " + question.strip() + "\n\nEvidence:\n" + context}],
         system=_ASK_SYSTEM,
         timeout=120,
@@ -435,9 +480,9 @@ def ask_offline(
             break
     if citations:
         answer = (f"Offline search found {len(citations)} matching passage(s) in the loaded evidence. "
-                  "Open a citation below to check the source. Connect GEMINI_API_KEY for a written AI answer.")
+                  "Open a citation below to check the source. Connect OPENROUTER_API_KEY for a written AI answer.")
     else:
         answer = ("Offline search found no matching passage. Try an identifier, file name, or keyword "
                   "(for example the UPI ID, a network name, 'strongest ID', or 'check next'). "
-                  "Connect GEMINI_API_KEY to let the AI answer wider questions.")
+                  "Connect OPENROUTER_API_KEY to let the AI answer wider questions.")
     return {"mode": "rules", "answer": answer, "citations": citations}

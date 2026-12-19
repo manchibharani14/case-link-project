@@ -9,7 +9,7 @@ Serves:
 Run from the project root:
   python multimodal/server.py --port 8080 --demo
 
-AI is optional. Set GEMINI_API_KEY (environment or .env) to turn on OCR,
+AI is optional. Set OPENROUTER_API_KEY (environment or .env) to turn on OCR,
 audio/video transcription, vision reading, AI claims, case briefs and Q&A.
 Without a key the lab uses offline rules and bundled synthetic demo media.
 """
