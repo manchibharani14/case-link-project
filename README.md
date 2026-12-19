@@ -194,10 +194,13 @@ Serverpod endpoint equivalents are in `server/SERVERPOD.md`.
 
 - **Synthetic data is clean**: the 3-network result shows the pipeline works,
   not its accuracy on real complaints.
-- **Not in this build**: live Claude API investigator agent, login, roles,
-  encryption. Tesseract OCR is now used locally for images when no AI key is
-  set. Audio and video transcription runs through OpenRouter. The
-  deterministic rules run offline.
+- **Added in this build**: Tesseract OCR for images (offline), a live
+  tool-calling investigation agent (`/api/multimodal/agent`), optional login
+  with roles (`/api/auth/login`, default admin/admin), and at-rest encryption
+  of evidence files (Fernet, key in `multimodal/data/.secret.key`).
+- **Still not in this build**: SSO/external identity providers, database-backed
+  user store, and production-grade key management. The agent is read-only: it
+  cannot approve, delete, send or export. The deterministic rules run offline.
 - **Evidence law**: the export lists file hashes to help prepare a certificate.
   It is not one. Under section 63(4) of the Bharatiya Sakshya Adhiniyam, the
   certificate includes a hash and an expert's certification.
