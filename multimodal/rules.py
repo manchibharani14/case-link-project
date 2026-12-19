@@ -14,6 +14,20 @@ try:
 except Exception:  # pragma: no cover - optional at runtime
     fitz = None
 
+# Optional local OCR via Tesseract. Used when no AI key is set.
+try:
+    import pytesseract as _pytesseract
+    from PIL import Image as _PILImage
+    _TESSERACT_CMD = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+    import os as _os
+    if _os.path.exists(_TESSERACT_CMD):
+        _pytesseract.pytesseract.tesseract_cmd = _TESSERACT_CMD
+    _TESSERACT_AVAILABLE = True
+except Exception:  # pragma: no cover - optional at runtime
+    _pytesseract = None
+    _PILImage = None
+    _TESSERACT_AVAILABLE = False
+
 
 # Shared identifiers of the 50 synthetic complaints in core/lib/src/synthetic.dart.
 NETWORKS: dict[str, dict[str, Any]] = {
@@ -325,6 +339,18 @@ def _summary_from_text(text: str, limit: int = 190) -> str:
     return first[:limit] if first else "No readable text found yet."
 
 
+def tesseract_ocr(data: bytes) -> str:
+    """Run Tesseract OCR on image bytes. Returns extracted text, or '' on failure."""
+    if not _TESSERACT_AVAILABLE or _pytesseract is None or _PILImage is None:
+        return ""
+    try:
+        img = _PILImage.open(io.BytesIO(data))
+        text = _pytesseract.image_to_string(img)
+        return (text or "").strip()
+    except Exception:
+        return ""
+
+
 def local_analysis(
     *,
     name: str,
@@ -349,9 +375,24 @@ def local_analysis(
         status = "analyzed"
         mode = "demo-rules"
         note = demo_profile.get("note", "Synthetic demo media. Transcript/OCR text is bundled for offline preview.")
-    elif kind in ("image", "audio", "video"):
+    elif kind == "image":
+        ocr_text = tesseract_ocr(data)
+        if ocr_text:
+            text = ocr_text
+            segments = [{"label": f"OCR line {i + 1}", "text": line} for i, line in enumerate(text.splitlines()) if line.strip()]
+            summary = _summary_from_text(text)
+            note = "Read locally with Tesseract OCR (offline). Connect OPENROUTER_API_KEY for AI draft claims and a written summary."
+            status = "analyzed"
+            mode = "rules"
+        else:
+            summary = ("Connect OPENROUTER_API_KEY to let the AI read this image "
+                       "and produce OCR and cited findings.")
+            note = "File hashed and stored. Text extraction needs AI or Tesseract for this media type."
+            status = "needs_ai"
+            mode = "none"
+    elif kind in ("audio", "video"):
         summary = ("Connect OPENROUTER_API_KEY to let the AI read this " + kind +
-                   " and produce OCR, a transcript, and cited findings.")
+                   " and produce a transcript and cited findings.")
         note = "File hashed and stored. Text extraction needs AI for this media type."
         status = "needs_ai"
         mode = "none"

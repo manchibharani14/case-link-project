@@ -75,7 +75,7 @@ DEMO_PROFILES: dict[str, dict[str, Any]] = {
             {"label": "OCR line 9", "text": "Bank: Quick Trade Services"},
             {"label": "OCR line 10", "text": "Helpline printed on page: 1930"},
         ],
-        "note": "Synthetic demo receipt. OCR text is bundled so the offline demo works without a key. With GEMINI_API_KEY, Gemini reads the real image.",
+        "note": "Synthetic demo receipt. OCR text is bundled so the offline demo works without a key. With OPENROUTER_API_KEY, the AI reads the real image.",
     },
     "sample_fraud_call.wav": {
         "kind": "audio",

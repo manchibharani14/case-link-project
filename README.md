@@ -194,10 +194,10 @@ Serverpod endpoint equivalents are in `server/SERVERPOD.md`.
 
 - **Synthetic data is clean**: the 3-network result shows the pipeline works,
   not its accuracy on real complaints.
-- **Not in this build**: screenshot OCR (Tesseract), audio/video transcription,
-  live Claude API investigator agent, login, roles, encryption. The
-  deterministic rules run offline; the Claude features from the concept note
-  are not wired in.
+- **Not in this build**: live Claude API investigator agent, login, roles,
+  encryption. Tesseract OCR is now used locally for images when no AI key is
+  set. Audio and video transcription runs through OpenRouter. The
+  deterministic rules run offline.
 - **Evidence law**: the export lists file hashes to help prepare a certificate.
   It is not one. Under section 63(4) of the Bharatiya Sakshya Adhiniyam, the
   certificate includes a hash and an expert's certification.
