@@ -18,7 +18,7 @@ except Exception:  # pragma: no cover - optional at runtime
 # Shared identifiers of the 50 synthetic complaints in core/lib/src/synthetic.dart.
 NETWORKS: dict[str, dict[str, Any]] = {
     "NET-A": {
-        "name": "Fake investment app",
+        "name": "Investment app",
         "complaints": [f"C{i:02d}" for i in range(1, 19)],
         "identifiers": [
             ("phone", "9812345670"),

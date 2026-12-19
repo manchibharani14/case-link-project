@@ -187,7 +187,7 @@ class InvestigationService {
     final best = counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
     // Display name only; grouping never reads this hint.
     return switch (best) {
-      'Fake investment app' => 'Fake investment app',
+      'Investment app' => 'Investment app',
       'Digital arrest call' => 'Digital arrest call',
       'Task-job scam' => 'Task-job scam',
       _ => 'Linked complaints',

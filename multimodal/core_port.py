@@ -203,7 +203,7 @@ def build_dataset() -> dict[str, Any]:
                 f'Ref: UTR{cid}8891',
             ])
             files.append(_evidence(f'{cid}/screenshot_ocr.txt', 'screenshot_ocr.txt', ocr))
-        complaints.append(_complaint(cid, idx, date, amount, lines, files, 'Fake investment app'))
+        complaints.append(_complaint(cid, idx, date, amount, lines, files, 'Investment app'))
         ledger.append(f'{next_txn()},{date},VICTIM-{cid},{a_account},{account_part},IMPS,Victim payment {cid}')
 
     a_benef1 = '88001122334455'
@@ -1015,7 +1015,7 @@ class CoreService:
                 name = 'Linked complaints'
             else:
                 best = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
-                name = best if best in ('Fake investment app', 'Digital arrest call', 'Task-job scam') else 'Linked complaints'
+                name = best if best in ('Investment app', 'Digital arrest call', 'Task-job scam') else 'Linked complaints'
             out.append({'name': name, '_comp': tuple(sorted(members))})
         return out
 

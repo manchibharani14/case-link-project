@@ -131,7 +131,7 @@ class SyntheticData {
         filedAt: date,
         amountLost: amount,
         files: files,
-        scamLabel: 'Fake investment app',
+        scamLabel: 'Investment app',
       ));
 
       // Ledger credit to the mule account and later onward transfers.
