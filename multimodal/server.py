@@ -20,8 +20,16 @@ import base64
 import hashlib
 import json
 import mimetypes
+
+try:
+    from cryptography.fernet import Fernet
+    _CRYPTO_OK = True
+except Exception:  # pragma: no cover
+    Fernet = None  # type: ignore
+    _CRYPTO_OK = False
 import os
 import re
+import secrets
 import shutil
 import sys
 import threading
@@ -48,6 +56,114 @@ STATIC_DIR = HERE / "static"
 WEB_ROOT = ROOT / "app" / "build" / "web"
 MAX_BODY = 40 * 1024 * 1024
 GENESIS = "0" * 64
+
+_ENCRYPTION_KEY_FILE = DATA_DIR / ".secret.key"
+
+
+def _get_fernet():
+    """Return a Fernet instance, creating a key file on first use."""
+    if not _CRYPTO_OK:
+        return None
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if _ENCRYPTION_KEY_FILE.exists():
+        key = _ENCRYPTION_KEY_FILE.read_bytes().strip()
+    else:
+        key = Fernet.generate_key()
+        _ENCRYPTION_KEY_FILE.write_bytes(key)
+        try:
+            os.chmod(_ENCRYPTION_KEY_FILE, 0o600)
+        except Exception:
+            pass
+    try:
+        return Fernet(key)
+    except Exception:
+        return None
+
+
+def _encrypt_bytes(data: bytes) -> bytes:
+    f = _get_fernet()
+    if f is None:
+        return data
+    return f.encrypt(data)
+
+
+def _decrypt_bytes(data: bytes) -> bytes:
+    f = _get_fernet()
+    if f is None:
+        return data
+    try:
+        return f.decrypt(data)
+    except Exception:
+        # Maybe stored unencrypted (legacy). Return as-is.
+        return data
+
+
+_USERS_FILE = DATA_DIR / "users.json"
+_SESSIONS_FILE = DATA_DIR / "sessions.json"
+
+
+def _load_json(path: Path, default: Any) -> Any:
+    try:
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return default
+
+
+def _save_json(path: Path, value: Any) -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def _hash_password(password: str, salt: str) -> str:
+    return hashlib.sha256((salt + ":" + password).encode("utf-8")).hexdigest()
+
+
+def _ensure_default_admin() -> None:
+    users = _load_json(_USERS_FILE, {})
+    if users:
+        return
+    salt = secrets.token_hex(8)
+    users["admin"] = {"salt": salt, "hash": _hash_password("admin", salt), "role": "admin"}
+    _save_json(_USERS_FILE, users)
+
+
+def _authenticate(username: str, password: str) -> str | None:
+    _ensure_default_admin()
+    users = _load_json(_USERS_FILE, {})
+    u = users.get(username)
+    if not u:
+        return None
+    if _hash_password(password, u["salt"]) != u["hash"]:
+        return None
+    sessions = _load_json(_SESSIONS_FILE, {})
+    token = secrets.token_urlsafe(32)
+    sessions[token] = username
+    _save_json(_SESSIONS_FILE, sessions)
+    return token
+
+
+def _user_for_token(token: str | None) -> dict[str, Any] | None:
+    if not token:
+        return None
+    sessions = _load_json(_SESSIONS_FILE, {})
+    username = sessions.get(token)
+    if not username:
+        return None
+    users = _load_json(_USERS_FILE, {})
+    u = users.get(username)
+    if not u:
+        return None
+    return {"username": username, "role": u.get("role", "investigator")}
+
+
+def _logout_token(token: str | None) -> None:
+    if not token:
+        return
+    sessions = _load_json(_SESSIONS_FILE, {})
+    sessions.pop(token, None)
+    _save_json(_SESSIONS_FILE, sessions)
 
 
 def now_iso() -> str:
@@ -183,7 +299,7 @@ class Lab:
                 if not path.exists():
                     issues.append(f"{ev['id']} ({ev['name']}): stored file is missing.")
                     continue
-                actual = sha256_hex(path.read_bytes())
+                actual = sha256_hex(_decrypt_bytes(path.read_bytes()))
                 if actual != ev["sha256"]:
                     issues.append(f"{ev['id']} ({ev['name']}): file hash changed since registration.")
             report = {
@@ -301,7 +417,7 @@ class Lab:
             self.state["nextEvidence"] += 1
             digest = sha256_hex(data)
             stored_name = f"{ev_id}__{safe}"
-            (FILES_DIR / stored_name).write_bytes(data)
+            (FILES_DIR / stored_name).write_bytes(_encrypt_bytes(data))
             real_kind = kind or (demo_profile or {}).get("kind") or rules.guess_kind(safe, mime)
 
             # 1. Always hash, store, and run offline rules first.
@@ -523,6 +639,78 @@ class Lab:
             self._save()
             return result
 
+    def agent(self, question: str) -> dict[str, Any]:
+        question = (question or "").strip()
+        if not question:
+            raise ValueError("Type a question first.")
+        snap = self.snapshot()
+        evidence = snap["evidence"]
+        links = snap.get("links") or []
+        rank = snap.get("ranking") or []
+        brief = snap.get("caseBrief") or {}
+        by_id = {e["id"]: e for e in evidence}
+
+        tools = [
+            {"type": "function", "function": {"name": "list_evidence", "description": "List loaded evidence files with id, name, kind, status and analysis mode.", "parameters": {"type": "object", "properties": {}}}},
+            {"type": "function", "function": {"name": "get_evidence", "description": "Get one evidence file's summary, segments, identifiers, claims and risk flags.", "parameters": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}}},
+            {"type": "function", "function": {"name": "search_identifiers", "description": "Search identifiers across evidence by value or type.", "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}}},
+            {"type": "function", "function": {"name": "verify_custody", "description": "Re-hash evidence files and check the custody log chain.", "parameters": {"type": "object", "properties": {}}}},
+            {"type": "function", "function": {"name": "get_summary", "description": "Get overall counts: evidence, links, networks, claims.", "parameters": {"type": "object", "properties": {}}}},
+        ]
+
+        def executor(name: str, args: dict[str, Any]) -> dict[str, Any]:
+            if name == "list_evidence":
+                return {"evidence": [{"id": e["id"], "name": e["name"], "kind": e.get("kind"), "status": e.get("status"), "analysisMode": e.get("analysisMode")} for e in evidence]}
+            if name == "get_evidence":
+                ev = by_id.get(str(args.get("id") or ""))
+                if not ev:
+                    return {"error": "not found"}
+                return {
+                    "id": ev["id"], "name": ev["name"], "kind": ev.get("kind"),
+                    "summary": ev.get("summary"), "segments": ev.get("segments", [])[:40],
+                    "identifiers": ev.get("identifiers", []), "claims": ev.get("claims", []),
+                    "riskFlags": ev.get("riskFlags", []),
+                }
+            if name == "search_identifiers":
+                q = str(args.get("query") or "").lower()
+                out = []
+                for ev in evidence:
+                    for ident in ev.get("identifiers", []):
+                        blob = (str(ident.get("value", "")) + " " + str(ident.get("display", "")) + " " + str(ident.get("type", ""))).lower()
+                        if q in blob:
+                            out.append({"evidenceId": ev["id"], "type": ident.get("type"), "value": ident.get("value") or ident.get("display")})
+                return {"matches": out[:40]}
+            if name == "verify_custody":
+                try:
+                    return self.verify_custody()
+                except Exception as exc:
+                    return {"error": str(exc)}
+            if name == "get_summary":
+                return snap.get("summary", {})
+            return {"error": "unknown tool"}
+
+        warning = None
+        if ai.ai_status()["enabled"] and evidence:
+            try:
+                result = ai.agent_with_ai(question, evidence, tools, executor)
+                self.state["lastAiError"] = None
+            except Exception as exc:
+                warning = f"Agent failed, using offline search: {exc}"
+                self.state["lastAiError"] = str(exc)
+                result = ai.ask_offline(question, evidence, links=links, rank=rank, brief=brief)
+        else:
+            result = ai.ask_offline(question, evidence, links=links, rank=rank, brief=brief)
+        result["question"] = question
+        result["at"] = now_iso()
+        if warning:
+            result["warning"] = warning
+        self.state["lastAsk"] = result
+        self._custody_add("investigator", "agent.asked",
+                          f"Agent question: {question[:180]} ({'AI agent' if result.get('mode') == 'ai' else 'offline search'})",
+                          save=False)
+        self._save()
+        return result
+
     def regenerate_brief(self) -> None:
         with self.lock:
             self._refresh_derived(generate_brief=True)
@@ -708,6 +896,12 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
         try:
+            if path == "/api/auth/me":
+                auth = self.headers.get("Authorization", "")
+                token = auth[7:].strip() if auth.lower().startswith("bearer ") else None
+                user = _user_for_token(token)
+                self._send_json(200, {"ok": True, "user": user})
+                return
             if path.startswith("/api/multimodal/"):
                 self._get_api(path, parse_qs(parsed.query))
                 return
@@ -754,6 +948,19 @@ class Handler(BaseHTTPRequestHandler):
             if path in ("/api/link", "/api/reset", "/api/decisions", "/api/custody/verify"):
                 self._post_core_api(path, body)
                 return
+            if path == "/api/auth/login":
+                token = _authenticate(str(body.get("username") or ""), str(body.get("password") or ""))
+                if not token:
+                    self._error(401, "Invalid username or password.")
+                    return
+                self._send_json(200, {"ok": True, "token": token, "user": _user_for_token(token)})
+                return
+            if path == "/api/auth/logout":
+                auth = self.headers.get("Authorization", "")
+                token = body.get("token") or (auth[7:].strip() if auth.lower().startswith("bearer ") else None)
+                _logout_token(str(token) if token else None)
+                self._send_json(200, {"ok": True})
+                return
             if not path.startswith("/api/multimodal/"):
                 self._error(404, "Unknown route.")
                 return
@@ -797,6 +1004,10 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/multimodal/ask":
                 result = LAB.ask(str(body.get("question") or ""))
+                self._send_json(200, {"ok": True, "result": result, "state": LAB.snapshot()})
+                return
+            if path == "/api/multimodal/agent":
+                result = LAB.agent(str(body.get("question") or ""))
                 self._send_json(200, {"ok": True, "result": result, "state": LAB.snapshot()})
                 return
             if path == "/api/multimodal/brief":
