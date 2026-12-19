@@ -1,0 +1,14 @@
+name: syndicate_server
+description: Backend for Case Link. Dart HTTP API plus Serverpod endpoint definitions.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  syndicate_core:
+    path: ../core
+
+dev_dependencies:
+  lints: ^4.0.0

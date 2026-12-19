@@ -1,0 +1,17 @@
+# Dart / Flutter build output and tool state
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.pub-cache/
+.pub/
+
+# Local runtime files
+multimodal/data/
+.env
+multimodal/.env
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#FFFFFF">
+  <title>Evidence Lab · Case Link</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&family=JetBrains+Mono:wght@100..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/evidence.css">
+</head>
+<body>
+  <div class="hairlines" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand-wrap">
+      <a class="backlink" href="/" title="Open the original Case Link app">← CASE LINK</a>
+      <div class="brand">
+        <div class="mark">EL</div>
+        <div>
+          <div class="brand-title">Evidence Lab</div>
+          <div class="brand-sub">See it. Hear it. Read it. Cite it.</div>
+        </div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="aiPill" class="pill outline">OFFLINE RULES</span>
+      <span class="pill outline">SYNTHETIC DATA</span>
+      <button id="resetBtn" class="btn ghost" type="button">RESET</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">MULTIMODAL EVIDENCE · OBSERVE · EXTRACT · LINK · VERIFY · HUMAN GATE</div>
+        <h1>Every file speaks.<br><em>One cited case file.</em></h1>
+        <p>Drop in payment screenshots, scam call recordings, videos, bank statements or notes. AI reads the media and proposes findings. Fixed rules check the links. Every finding still points to a file, a location and a hash.</p>
+        <div class="hero-buttons">
+          <button id="demoBtn" class="btn solid" type="button">LOAD DEMO BUNDLE</button>
+          <button id="exportBtn" class="btn ghost" type="button">EXPORT CASE FILE</button>
+          <button id="verifyTopBtn" class="btn ghost" type="button">VERIFY CUSTODY</button>
+        </div>
+      </div>
+      <div class="hero-side">
+        <div class="hero-note">
+          <span class="mono-label">HOW THIS WORKS</span>
+          <ol class="steps">
+            <li><b>Upload</b> an image, audio, video, PDF or text note.</li>
+            <li><b>AI reads</b> OCR text, speech, frames and documents, and proposes identifiers and draft claims.</li>
+            <li><b>Rules link</b> shared phones, UPI IDs, accounts, wallets, sites and IPs to the existing 50-complaint case set.</li>
+            <li><b>You decide.</b> A named investigator approves or rejects each AI draft claim before export.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="stats" class="stats" aria-label="Summary"></section>
+
+    <div class="grid two">
+      <section class="panel upload-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Add evidence</h2>
+            <p class="sub">Screenshot, call recording, video, statement, note. Files stay on this machine.</p>
+          </div>
+          <span class="pill outline">LOCAL ONLY</span>
+        </div>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload evidence files">
+          <div class="drop-icon">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          </div>
+          <div class="drop-title">Drop files here</div>
+          <div class="drop-sub">PNG, JPG, WAV, MP3, MP4, MOV, WEBM, PDF, TXT, CSV · up to 24 MB each</div>
+          <button id="pickBtn" class="btn ghost small" type="button">CHOOSE FILES</button>
+          <input id="fileInput" type="file" multiple hidden
+                 accept="image/*,audio/*,video/*,.pdf,.txt,.csv,.md,application/pdf,text/plain,text/csv">
+        </div>
+        <div id="uploadProgress" class="progress hidden"><span id="uploadLabel">Reading…</span><div class="bar"><i id="uploadBar"></i></div></div>
+        <div class="paste-block">
+          <label class="mono-label" for="noteInput">OR PASTE A SHORT TEXT NOTE</label>
+          <div class="inline-form">
+            <input id="noteInput" class="input" type="text" placeholder="e.g. Follow-up: caller +91 76543 21098 asked me to pay taskearn.pay@okaxis">
+            <button id="addNoteBtn" class="btn solid small" type="button">ADD NOTE</button>
+          </div>
+        </div>
+        <div id="aiNotice" class="notice"></div>
+      </section>
+
+      <section class="panel ask-panel">
+        <div class="panel-head">
+          <div>
+            <h2>AI investigator</h2>
+            <p class="sub">Ask a question across every file. Each answer must cite a location and quote.</p>
+          </div>
+          <span id="askModePill" class="pill outline">OFFLINE SEARCH</span>
+        </div>
+        <div class="inline-form">
+          <input id="askInput" class="input" type="text" placeholder="Ask: which files mention wealthgain.help@ybl?">
+          <button id="askBtn" class="btn solid small" type="button">ASK</button>
+        </div>
+        <div class="chips" id="askChips">
+          <button class="chip" type="button" data-q="Which evidence links to a known network?">Which files link to a known network?</button>
+          <button class="chip" type="button" data-q="Which account or UPI ID is strongest?">Which ID is strongest?</button>
+          <button class="chip" type="button" data-q="What should the investigator check next?">What should I check next?</button>
+          <button class="chip" type="button" data-q="Where did the money go?">Where did the money go?</button>
+        </div>
+        <div id="askResult" class="ask-result empty-small">No question asked yet. The answer will appear here with clickable citations.</div>
+      </section>
+    </div>
+
+    <section class="panel brief-panel">
+      <div class="panel-head">
+        <div>
+          <h2>AI case brief <span id="briefModePill" class="pill outline inline-pill">OFFLINE RULES</span></h2>
+          <p class="sub">A short read on all evidence, plus next steps. Citations must quote the source file.</p>
+        </div>
+        <button id="briefBtn" class="btn ghost small" type="button">REFRESH BRIEF</button>
+      </div>
+      <div id="caseBrief" class="brief-body"></div>
+    </section>
+
+    <div class="grid main-grid">
+      <section class="panel evidence-panel">
+        <div class="panel-head">
+          <div>
+            <h2>Evidence <span id="evCount" class="count"></span></h2>
+            <p class="sub">Select a card to see OCR, transcript, identifiers and AI draft claims.</p>
+          </div>
+        </div>
+        <div class="search-row">
+          <input id="searchInput" class="input" type="search" placeholder="Search evidence, quotes, identifiers…">
+          <span id="searchMeta" class="mono-small"></span>
+        </div>
+        <div class="approver-row">
+          <label class="mono-label" for="approver">INVESTIGATOR NAME FOR APPROVALS</label>
+          <input id="approver" class="input" type="text" placeholder="e.g. Inspector Rao" autocomplete="off">
+        </div>
+        <div id="evidenceList" class="evidence-list"></div>
+        <div id="evidenceEmpty" class="empty hidden">
+          <div class="empty-mark">∅</div>
+          <div class="empty-title">No evidence yet</div>
+          <p>Load the synthetic demo bundle to see an image receipt, a call recording, a bank statement PDF and a text follow-up. Or upload your own files.</p>
+          <button class="btn solid small" type="button" data-act="demo">LOAD DEMO BUNDLE</button>
+        </div>
+      </section>
+
+      <section class="panel detail-pane" id="detailPane" aria-live="polite">
+        <div class="empty-small">Select an evidence card to inspect its content.</div>
+      </section>
+    </div>
+
+    <div class="grid two">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Cross-modal links <span id="linkCount" class="count"></span></h2>
+            <p class="sub">Same identifier, different media. AI-found identifiers stay labelled as leads.</p>
+          </div>
+        </div>
+        <div id="linkList" class="link-list"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Media-aware ranking</h2>
+            <p class="sub">Score = evidence type strength + cross-file support + known-network match + AI discovery. Every point has a reason.</p>
+          </div>
+        </div>
+        <div id="rankList" class="rank-list"></div>
+      </section>
+    </div>
+
+    <section class="panel custody-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Custody and audit log</h2>
+          <p class="sub">Each file gets a SHA-256 hash on arrival. Each log entry carries the previous hash.</p>
+        </div>
+        <button id="verifyBtn" class="btn solid small" type="button">VERIFY CUSTODY</button>
+      </div>
+      <div id="custodyReport"></div>
+      <div id="custodyLog" class="custody-log"></div>
+    </section>
+
+    <footer class="footer">
+      <span>Local demo · synthetic data only · no login, roles or encryption · AI drafts need human review · a shared identifier is a lead, not proof of guilt.</span>
+      <a href="/">← Back to Case Link</a>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/evidence.js"></script>
+</body>
+</html>

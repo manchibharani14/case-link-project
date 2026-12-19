@@ -1,0 +1,9 @@
+{
+    "name": "Case Link",
+    "short_name": "Case Link",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#FFFFFF",
+    "theme_color": "#FFFFFF",
+    "description": "Link fraud complaints by shared identifiers and weave one cited case file."
+}

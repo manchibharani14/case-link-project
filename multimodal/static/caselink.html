@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="description" content="Case Link: link fraud complaints by shared identifiers, read multimodal evidence, and weave one cited case file.">
+  <title>Case Link</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&family=JetBrains+Mono:wght@100..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/caselink.css">
+  <link rel="stylesheet" href="/caselink-extra.css">
+</head>
+<body>
+  <div class="hairlines" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="brand">
+        <div class="mark">CL</div>
+        <div>
+          <div class="brand-title">Case Link</div>
+          <div class="brand-sub">Link complaints by shared identifiers. One case file where every finding points to a source line.</div>
+        </div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="backendPill" class="pill solid" title="Serving the Case Link rules and the Flutter-compatible API from the local server.">LOCAL BACKEND</span>
+      <span id="aiPill" class="pill outline">OFFLINE RULES</span>
+      <span class="pill outline">SYNTHETIC DATA</span>
+      <button id="resetBtn" class="btn ghost" type="button">RESET</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav id="tabbar" class="tabbar" aria-label="Case Link sections"></nav>
+    <div id="page">
+      <section class="panel"><div class="empty-small">Loading Case Link…</div></section>
+    </div>
+    <footer class="footer">
+      <span>Local demo · synthetic data only · no login, roles or encryption · complements I4C Suspect Registry and Samanvaya, not a replacement · a shared identifier is a lead, not proof of guilt.</span>
+      <a href="/classic" title="Open the original compiled Flutter screen">Original Flutter build →</a>
+    </footer>
+  </main>
+
+  <div id="modalRoot"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/caselink.js"></script>
+</body>
+</html>

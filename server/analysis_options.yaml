@@ -1,0 +1,6 @@
+# The Serverpod endpoint under serverpod/ imports package:serverpod, which is
+# added inside your Serverpod project (see SERVERPOD.md). It is excluded here
+# so `dart analyze` on this local server stays clean.
+analyzer:
+  exclude:
+    - serverpod/**

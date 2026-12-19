@@ -1,0 +1,14 @@
+name: syndicate_core
+description: Deterministic rules for linking fraud complaints and weaving a cited case file.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  crypto: ^3.0.3
+
+dev_dependencies:
+  lints: ^4.0.0
+  test: ^1.25.0
