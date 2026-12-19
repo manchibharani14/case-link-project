@@ -710,7 +710,8 @@ def media_aware_ranking(evidence: list[dict[str, Any]], links: list[dict[str, An
             "reasons": reasons,
             "quotes": row["quotes"],
         })
-    rows.sort(key=lambda r: (-r["score"], r["type"], r["value"]))
+    # Equal scores keep first-seen order, which follows the evidence read order.
+    rows.sort(key=lambda r: -r["score"])
     return rows
 
 

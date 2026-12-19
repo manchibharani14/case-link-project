@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import ai  # noqa: E402
+import core_port  # noqa: E402
 import rules  # noqa: E402
 import server  # noqa: E402
 
@@ -152,6 +153,18 @@ class LabTests(unittest.TestCase):
         self.assertIn("9812345670", values)
         self.assertNotIn("invented@ybl", values)
         self.assertEqual(len(dropped), 1)
+
+    def test_core_export_requires_an_approved_claim(self):
+        svc = core_port.CoreService()
+        svc.run_link()
+        with self.assertRaises(RuntimeError):
+            svc.export_case("NET-A")
+        claim = next(c for c in svc.weaves["NET-A"]["claims"] if c.get("verified"))
+        svc.decide_claim(claim["id"], "approved", "Inspector Rao")
+        exported = svc.export_case("NET-A", "Inspector Rao")
+        self.assertEqual(exported["exportedBy"], "Inspector Rao")
+        statuses = {c["id"]: c["status"] for c in exported["case"]["claims"]}
+        self.assertEqual(statuses[claim["id"]], "approved")
 
     def test_ai_failure_falls_back_to_offline_demo_text(self):
         os.environ["GEMINI_API_KEY"] = "test-key"

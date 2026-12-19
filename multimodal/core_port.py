@@ -1076,6 +1076,8 @@ class CoreService:
         if weave is None:
             raise RuntimeError(f'No case file exists for {network_id}.')
         approved = sum(1 for c in weave['claims'] if self.decisions.get(c['id'], {}).get('status') == 'approved')
+        if approved == 0:
+            raise RuntimeError(f'Approve at least one claim in {network_id} before exporting the case file.')
         by = (exported_by or '').strip()
         self._custody_add(by or 'investigator', 'case.exported',
                           f'Exported case file for {network_id} ({len(weave["claims"])} claims, {approved} approved).')

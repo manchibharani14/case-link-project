@@ -233,7 +233,7 @@
     return list.slice(0, 3).map((x) => `<span class="guard-ex" title="${esc(x.fileId || '')}">${esc(x.complaintId || '')} · ${esc(x.value || '')}</span>`).join('');
   }
   function renderOverview() {
-    const c = core(), l = lab(), s = cs(), ms = ls();
+    const c = core(), s = cs(), ms = ls();
     const complaints = c.complaints || [];
     const nets = currentNetworks();
     const leads = c.leads || [];
@@ -255,29 +255,29 @@
 
     const sizes = nets.map((n) => n.size).join(', ');
     const hero = linked
-      ? `<div class="eyebrow">LINKED · READY FOR HUMAN REVIEW</div>
+      ? `<div class="eyebrow">LINKED · HUMAN REVIEW</div>
          <h1>${esc(s.complaints || 50)} complaints.<br><em>${esc(s.networks || 0)} networks found.</em></h1>
-         <p>Graph analysis merged complaints that share phones, UPI IDs, accounts, wallets, sites or IPs into ${esc(s.networks || 0)} networks (${esc(sizes)}). ${esc(s.unlinked || 0)} complaints stay unlinked, and ${esc(s.leads || 0)} dashed leads are flagged for a person. Every network now has a case file with cited claims, waiting for your approval.</p>`
-      : `<div class="eyebrow">OBSERVE · LINK · WEAVE · VERIFY · FLAG · HUMAN GATE</div>
+         <p>Complaints that share identifiers are grouped into ${esc(s.networks || 0)} networks (${esc(sizes)}). ${esc(s.unlinked || 0)} stay unlinked and ${esc(s.leads || 0)} dashed leads need review. Each network has a cited case file.</p>`
+      : `<div class="eyebrow">OBSERVE · LINK · VERIFY</div>
          <h1>50 separate complaints.<br><em>One fraud gang.</em></h1>
-         <p>Each victim files alone. This system reads complaint text, screenshots, call recordings, video, PDFs and notes. It extracts phones, UPI IDs, accounts, wallets, sites and IPs, links complaints that share them, then weaves one case file where every finding points to a source line.</p>`;
+         <p>Read complaints, screenshots, calls, video, PDFs and notes. Extract shared identifiers. Link related complaints. Build one case file where every finding points to a source line.</p>`;
     const heroButtons = linked
       ? `<button class="btn solid" type="button" data-act="tab" data-tab="networks">VIEW NETWORKS</button>
          <button class="btn ghost" type="button" data-act="tab" data-tab="case">OPEN CASE FILE</button>
          <button class="btn ghost" type="button" data-act="verify-all">VERIFY CUSTODY</button>
-         <button class="btn ghost" type="button" data-act="tab" data-tab="evidence">ADD MEDIA EVIDENCE</button>`
+         <button class="btn ghost" type="button" data-act="tab" data-tab="evidence">ADD EVIDENCE</button>`
       : `<button class="btn solid" type="button" data-act="link-core">LINK THE CASES</button>
          <button class="btn ghost" type="button" data-act="demo-media">LOAD DEMO MEDIA</button>
          <button class="btn ghost" type="button" data-act="tab" data-tab="evidence">OPEN EVIDENCE</button>
          <button class="btn ghost" type="button" data-act="tab" data-tab="ai">AI INVESTIGATOR</button>`;
 
     const stats = [
-      [s.complaints || 50, 'Complaints', linked ? `${s.linked || 0} linked · ${s.unlinked || 0} unlinked` : 'Synthetic complaints loaded'],
-      [linked ? (s.networks || 0) : 0, 'Networks found', linked ? `Sizes ${sizes || '—'}` : 'Press Link the cases'],
-      [linked ? (s.leads || 0) : 0, 'Dashed leads', linked ? `${s.weakBridges || 0} weak bridge · ${s.scriptLeads || 0} script match` : 'Not merged automatically'],
-      [linked ? (s.identifierMentions || 0) : 0, 'Identifier mentions', linked ? `${s.usableIdentifiers || 0} usable · ${s.ignoredIdentifiers || 0} ignored` : 'Extracted on link'],
-      [s.claims || 0, 'Case claims', `${s.approvedClaims || 0} approved · ${s.selfCorrections || 0} self-corrections`],
-      [ms.evidence || 0, 'Media evidence files', `${ms.identifiers || 0} IDs · ${ms.links || 0} links · ${(l.ai && l.ai.enabled) ? 'AI live' : 'rules'}`],
+      [s.complaints || 50, 'Complaints', linked ? `${s.linked || 0} linked · ${s.unlinked || 0} unlinked` : 'Synthetic set'],
+      [linked ? (s.networks || 0) : 0, 'Networks', linked ? `Sizes ${sizes || '—'}` : 'Run link to group'],
+      [linked ? (s.leads || 0) : 0, 'Dashed leads', linked ? `${s.weakBridges || 0} weak · ${s.scriptLeads || 0} script` : 'Need a person'],
+      [linked ? (s.identifierMentions || 0) : 0, 'Identifier mentions', linked ? `${s.usableIdentifiers || 0} usable · ${s.ignoredIdentifiers || 0} ignored` : 'Counted on link'],
+      [s.claims || 0, 'Case claims', `${s.approvedClaims || 0} approved · ${s.selfCorrections || 0} corrected`],
+      [ms.evidence || 0, 'Media files', `${ms.identifiers || 0} IDs · ${ms.links || 0} links`],
     ].map((x) => `<div class="stat"><div class="stat-num">${esc(x[0])}</div><div class="stat-label">${esc(x[1])}</div><div class="stat-sub">${esc(x[2])}</div></div>`).join('');
 
     const steps = linked && (c.steps || []).length
@@ -305,11 +305,11 @@
         <div class="hero-side"><div class="hero-note">
           <span class="mono-label">HOW THIS WORKS</span>
           <ol class="steps">
-            <li><b>Link complaints</b> by shared phones, UPI IDs, accounts, wallets, sites and IPs. Weak links stay dashed leads for a person.</li>
-            <li><b>Rank accounts</b> by recency, money possibly left, victims and volume, with a reason for every point.</li>
-            <li><b>Weave a case file</b> where every claim cites a file, a line and a SHA-256 hash.</li>
-            <li><b>Add multimodal evidence</b> — screenshots, calls, video, PDFs and notes — in the Evidence tab, with optional AI reading.</li>
-            <li><b>Human gate:</b> a named investigator approves claims before export. The AI has no approve or export tool.</li>
+            <li><b>Link complaints</b> by shared identifiers. Weak links stay dashed leads.</li>
+            <li><b>Rank accounts</b> by recency, balance, victims and volume. Every point has a reason.</li>
+            <li><b>Weave a case file.</b> Every claim cites a file, line and SHA-256 hash.</li>
+            <li><b>Add media evidence</b> in the Evidence tab, with optional AI reading.</li>
+            <li><b>Human gate:</b> a named investigator approves claims. The AI cannot approve or export.</li>
           </ol>
         </div></div>
       </section>
@@ -319,7 +319,7 @@
       <div class="ov-grid">
         <section class="panel">
           <div class="panel-title-row">
-            <div><h2>Complaint map</h2><p class="sub">${linked ? 'Colored dots show networks. Dashed rings mark complaints in a dashed lead. Click a dot to inspect.' : '50 separate grey dots, one per complaint. Press "Link the cases" to group them.'}</p></div>
+            <div><h2>Complaint map</h2><p class="sub">${linked ? 'Colored dots show networks. Dashed rings mark leads. Click a dot to inspect.' : 'One dot per complaint. Press Link the cases to group them.'}</p></div>
             <span class="pill outline">${linked ? esc(s.networks || 0) + ' NETWORKS' : 'NOT LINKED'}</span>
           </div>
           <div class="dots-grid">${dots}</div>
@@ -328,28 +328,17 @@
             <span class="legend-item"><span class="legend-swatch unlinked"></span>Unlinked</span>
             <span class="legend-item"><span class="legend-swatch lead"></span>Dashed lead</span>
           </div>
-          <div class="media-strip">
-            <div class="ms-cell"><b>${esc(ms.evidence || 0)}</b><span>Media evidence files</span></div>
-            <div class="ms-cell"><b>${esc(ms.links || 0)}</b><span>Cross-modal links</span></div>
-            <div class="ms-cell"><b>${esc(ms.claims || 0)}</b><span>AI draft claims</span></div>
-            <div class="ms-cell"><b>${(l.ai && l.ai.enabled) ? 'LIVE' : 'OFF'}</b><span>Gemini AI reading</span></div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-            <button class="btn ghost small" type="button" data-act="demo-media">LOAD DEMO MEDIA</button>
-            <button class="btn ghost small" type="button" data-act="tab" data-tab="evidence">OPEN EVIDENCE →</button>
-            <button class="btn ghost small" type="button" data-act="tab" data-tab="ai">OPEN AI INVESTIGATOR →</button>
-          </div>
         </section>
 
         <section class="panel">
-          <div class="panel-title-row"><div><h2>What the rules do</h2><p class="sub">Why every link can be checked by an officer.</p></div></div>
+          <div class="panel-title-row"><div><h2>What the rules do</h2><p class="sub">Every link can be checked.</p></div></div>
           <ul class="bullet-list">
-            <li><b>Extraction:</b> phones, UPI IDs, account numbers, domains, wallets and IPs, including Hindi digits. Offline, no language model.</li>
-            <li><b>Network rule:</b> an identifier in 3 or more complaints merges them. Shared by only 2 is a weak bridge; it merges only if the pair shares a second hard identifier.</li>
-            <li><b>Script similarity:</b> matching wording is always a dashed lead, never an automatic merge.</li>
-            <li><b>Account ranking:</b> recency (30) + money possibly left (25) + victims (30) + volume (15), with a reason for every point.</li>
-            <li><b>Self-correction:</b> a draft money-flow claim cites the wrong ledger line. The verifier rejects it, the scripted agent repairs the citation, and the retry passes.</li>
-            <li><b>Multimodal:</b> images, audio, video, PDFs and notes are hashed, read by offline rules or AI, and linked to the same networks.</li>
+            <li><b>Extraction:</b> phones, UPI IDs, accounts, wallets, domains and IPs, including Hindi digits. Offline.</li>
+            <li><b>Network rule:</b> an identifier in 3 or more complaints merges them. A link shared by 2 merges only with a second hard identifier.</li>
+            <li><b>Script similarity:</b> matching wording is always a lead, never an automatic merge.</li>
+            <li><b>Account ranking:</b> recency (30) + money left (25) + victims (30) + volume (15).</li>
+            <li><b>Self-correction:</b> the verifier rejects a bad ledger citation. The agent repairs it and the retry passes.</li>
+            <li><b>Multimodal:</b> media is hashed, read by rules or AI, and linked to the same networks.</li>
           </ul>
         </section>
       </div>
@@ -359,21 +348,21 @@
 
       <div class="ov-grid">
         <section class="panel">
-          <div class="panel-title-row"><div><h2>SDG 16 impact</h2><p class="sub">How a pilot can measure value.</p></div><span class="pill outline">PEACE · JUSTICE · STRONG INSTITUTIONS</span></div>
+          <div class="panel-title-row"><div><h2>SDG 16 impact</h2><p class="sub">How a pilot can measure value.</p></div><span class="pill outline">SDG 16</span></div>
           <ul class="bullet-list">
-            <li><b>16.3 Equal access to justice:</b> a small victim's complaint counts as part of a larger case. Measure the share of complaints joined to a case.</li>
-            <li><b>16.4 Illicit flows:</b> trace money to further accounts and rank them for review. Measure value held and time to a freeze request.</li>
-            <li><b>16.6 Accountable institutions:</b> cited claims, named approvals and a hash-chained custody log. Measure officer hours per case and claims rejected.</li>
+            <li><b>16.3 Access to justice:</b> measure the share of complaints joined to a case.</li>
+            <li><b>16.4 Illicit flows:</b> measure value held and time to a freeze request.</li>
+            <li><b>16.6 Accountable institutions:</b> measure officer hours per case and claims rejected.</li>
           </ul>
         </section>
         <section class="panel">
           <div class="panel-title-row"><div><h2>Limits and safeguards</h2><p class="sub">Read before using any data.</p></div></div>
           <ul class="bullet-list">
-            <li><b>Synthetic data is clean:</b> the 3-network result shows the pipeline works, not its accuracy on real complaints.</li>
+            <li><b>Synthetic data:</b> the 3-network result shows the pipeline works, not its accuracy on real complaints.</li>
             <li><b>Evidence law:</b> the export lists file hashes to help prepare a certificate. It is not a certificate. Section 63(4) BSA needs a hash and an expert's certification.</li>
-            <li><b>Fairness:</b> a shared identifier is a lead, not proof of guilt. Mule account holders may also be victims.</li>
-            <li><b>AI:</b> AI draft claims and identifiers need a named investigator. AI identifiers are leads. Connect <b>GEMINI_API_KEY</b> for OCR, transcription and AI Q&amp;A.</li>
-            <li><b>Local only:</b> no login, roles or encryption. Run it locally and never load real victim data.</li>
+            <li><b>Fairness:</b> a shared identifier is a lead, not proof of guilt.</li>
+            <li><b>AI:</b> AI drafts need a named investigator. AI identifiers are leads. Set <b>GEMINI_API_KEY</b> for AI reading and Q&amp;A.</li>
+            <li><b>Local only:</b> no login, roles or encryption. Never load real victim data.</li>
           </ul>
         </section>
       </div>`;
@@ -401,7 +390,7 @@
     complaints.forEach((cid) => { texts[cid] = coreComplaintText(cid); });
     const rxOut = Math.min(365, Math.max(250, 210 + complaints.length * 7));
     const ryOut = 148, rxIn = 205, ryIn = 92;
-    const fill = netIdx % 3 === 0 ? '#000000' : netIdx % 3 === 1 ? '#4a4a4a' : '#7a7a7a';
+    const fill = netIdx % 3 === 0 ? '#071c3a' : netIdx % 3 === 1 ? '#123a72' : '#3f5f84';
     const lines = [], nodes = [];
     const posOut = {};
     complaints.forEach((cid, ci) => {
@@ -414,19 +403,19 @@
       complaints.forEach((cid) => {
         if (!identifierInText(s, texts[cid] || '')) return;
         const op = posOut[cid];
-        lines.push(`<line x1="${ix.toFixed(1)}" y1="${iy.toFixed(1)}" x2="${op[0].toFixed(1)}" y2="${op[1].toFixed(1)}" stroke="#b5b5b5" stroke-width="0.7"/>`);
+        lines.push(`<line x1="${ix.toFixed(1)}" y1="${iy.toFixed(1)}" x2="${op[0].toFixed(1)}" y2="${op[1].toFixed(1)}" stroke="#a3b9d2" stroke-width="0.7"/>`);
       });
       const type = String(s.typeLabel || s.type || 'ID').toUpperCase();
       const label = String(s.display || s.value || '');
       const short = label.length > 18 ? label.slice(0, 8) + '…' + label.slice(-6) : label;
-      nodes.push(`<g><title>${esc(type + ' ' + label + ' · in ' + (s.support || 0) + ' complaints: ' + ((s.complaintIds || []).join(', ')))}</title><rect x="${(ix - 63).toFixed(1)}" y="${(iy - 19).toFixed(1)}" width="126" height="38" fill="#ffffff" stroke="#000000" stroke-width="1"/><text x="${ix.toFixed(1)}" y="${(iy - 4).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.6" font-weight="700" fill="#525252">${esc(type)} ×${esc(s.support || (s.complaintIds || []).length)}</text><text x="${ix.toFixed(1)}" y="${(iy + 8).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.4" font-weight="600" fill="#000000">${esc(short)}</text></g>`);
+      nodes.push(`<g><title>${esc(type + ' ' + label + ' · in ' + (s.support || 0) + ' complaints: ' + ((s.complaintIds || []).join(', ')))}</title><rect x="${(ix - 63).toFixed(1)}" y="${(iy - 19).toFixed(1)}" width="126" height="38" fill="#ffffff" stroke="#071c3a" stroke-width="1" rx="4"/><text x="${ix.toFixed(1)}" y="${(iy - 4).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="6.6" font-weight="700" fill="#0b2a57">${esc(type)} ×${esc(s.support || (s.complaintIds || []).length)}</text><text x="${ix.toFixed(1)}" y="${(iy + 8).toFixed(1)}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.4" font-weight="600" fill="#020812">${esc(short)}</text></g>`);
     });
-    nodes.push(`<circle cx="${cx}" cy="${cy}" r="3" fill="#000"/>`);
+    nodes.push(`<circle cx="${cx}" cy="${cy}" r="3" fill="#071c3a"/>`);
     complaints.forEach((cid) => {
       const p = posOut[cid];
-      nodes.push(`<g><title>${esc(cid + ' · complaint')}</title><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="11" fill="${fill}" stroke="#000" stroke-width="0.8"/><text x="${p[0].toFixed(1)}" y="${(p[1] + 0.4).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-family="JetBrains Mono, monospace" font-size="6.2" font-weight="700" fill="#ffffff">${esc(cid)}</text></g>`);
+      nodes.push(`<g><title>${esc(cid + ' · complaint')}</title><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="11" fill="${fill}" stroke="#071c3a" stroke-width="0.8"/><text x="${p[0].toFixed(1)}" y="${(p[1] + 0.4).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-family="JetBrains Mono, monospace" font-size="6.2" font-weight="700" fill="#ffffff">${esc(cid)}</text></g>`);
     });
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Link map for ${esc(net.id)}"><rect width="${W}" height="${H}" fill="#f5f5f5"/>${lines.join('')}${nodes.join('')}</svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Link map for ${esc(net.id)}"><rect width="${W}" height="${H}" fill="#f5f8fc"/>${lines.join('')}${nodes.join('')}</svg>`;
   }
   function accountRowHtml(net, a, netIdx) {
     const key = `${net.id}-${a.account}`;
@@ -531,23 +520,23 @@
           </section>
 
           <section class="panel">
-            <div class="panel-title-row"><div><h2>Shared identifiers</h2><p class="sub">An identifier in 3 or more complaints merges them. Support is the number of complaints that name it. Hover a chip to see which complaints.</p></div><span class="pill outline">${esc(shared.length)} SHARED</span></div>
+            <div class="panel-title-row"><div><h2>Shared identifiers</h2><p class="sub">Three or more complaints merge. Hover a chip to see where it appears.</p></div><span class="pill outline">${esc(shared.length)} SHARED</span></div>
             <div class="shared-chip-list">${sharedChips}</div>
           </section>
 
           <section class="panel">
-            <div class="panel-title-row"><div><h2>Link map</h2><p class="sub">Outer circles are complaints. Boxes are shared identifiers. A line means the complaint names that identifier.</p></div><span class="pill outline">${esc(ids.length)} COMPLAINTS</span></div>
+            <div class="panel-title-row"><div><h2>Link map</h2><p class="sub">Outer circles: complaints. Boxes: shared identifiers. Lines: mentions.</p></div><span class="pill outline">${esc(ids.length)} COMPLAINTS</span></div>
             <div class="graph-box">${networkGraphSvg(net, netIdx)}</div>
           </section>
 
           <section class="panel">
-            <div class="panel-title-row"><div><h2>Account ranking</h2><p class="sub">Rule-based score, not a language model: recency (30) + money possibly left (25) + victims (30) + volume (15). Click a row to see each point.</p></div><span class="pill outline">${esc(accounts.length)} ACCOUNTS</span></div>
+            <div class="panel-title-row"><div><h2>Account ranking</h2><p class="sub">Recency 30 + money left 25 + victims 30 + volume 15. Click a row for points.</p></div><span class="pill outline">${esc(accounts.length)} ACCOUNTS</span></div>
             ${accounts.length ? accounts.map((a) => accountRowHtml(net, a, netIdx)).join('') : '<div class="empty-small">No accounts found for this network.</div>'}
-            <div class="mini-note">Rank 1 = review first. Rank is a priority for a person to check, not a finding of guilt. Accounts with hop 1 or more were reached by following ledger transfers and are not named in complaints.</div>
+            <div class="mini-note">Rank 1 = review first. A rank is a priority, not proof of guilt. Hop 1+ accounts come from ledger transfers.</div>
           </section>
 
           <section class="panel">
-            <div class="panel-title-row"><div><h2>Media evidence linked to ${esc(net.id)}</h2><p class="sub">Screenshots, calls, video, PDFs and notes from the Evidence tab that share an identifier with this network.</p></div><span class="pill outline">${esc(Object.keys(byEv).length)} FILES</span></div>
+            <div class="panel-title-row"><div><h2>Media evidence linked to ${esc(net.id)}</h2><p class="sub">Evidence from the Evidence tab that shares an identifier with this network.</p></div><span class="pill outline">${esc(Object.keys(byEv).length)} FILES</span></div>
             ${mediaCards ? `<div class="link-list" style="max-height:none">${mediaCards}</div>` : `<div class="empty-small">No media evidence links to ${esc(net.id)} yet. Add files in the Evidence tab or load the demo media.</div><div style="margin-top:10px"><button class="btn ghost small" type="button" data-act="tab" data-tab="evidence">OPEN EVIDENCE →</button></div>`}
           </section>
         </div>
@@ -585,7 +574,7 @@
 
     const netTabs = nets.map((n, i) => `<button class="net-tab${n.id === selId ? ' active' : ''}" type="button" data-act="select-net" data-id="${esc(n.id)}"><span class="net-dot s${i % 3}"></span>${esc(n.id)} · ${esc(n.name)}</button>`).join('');
     const gateStatus = approved + rejected === 0
-      ? 'No claim reviewed yet. Approving needs your name; it is written to the claim and the custody log.'
+      ? 'No claim reviewed yet. Your name is written to the claim and custody log.'
       : `${approved} approved · ${rejected} rejected · ${claims.length - approved - rejected} waiting`;
 
     const claimsHtml = claims.length ? claims.map((cl) => {
@@ -616,14 +605,14 @@
 
     const corrHtml = (corrections.length || caseMap.rejectedDrafts) ? `
       <section class="panel">
-        <div class="panel-title-row"><div><h2>Self-correction log</h2><p class="sub">The verifier rejected an unsupported draft citation. The scripted agent repaired it and the retry passed. This is not hidden.</p></div><span class="pill outline">${esc(caseMap.rejectedDrafts || corrections.length)} REJECTED DRAFT${(caseMap.rejectedDrafts || corrections.length) === 1 ? '' : 'S'}</span></div>
+        <div class="panel-title-row"><div><h2>Self-correction log</h2><p class="sub">A bad draft citation was rejected, repaired and rechecked.</p></div><span class="pill outline">${esc(caseMap.rejectedDrafts || corrections.length)} REJECTED DRAFT${(caseMap.rejectedDrafts || corrections.length) === 1 ? '' : 'S'}</span></div>
         ${corrections.map((x) => `<div class="correction-card"><b>${esc(x.claimId || '')}</b><p><b>Rejected because:</b> ${esc(x.rejectedBecause || '')}</p><p><b>Fix:</b> ${esc(x.fix || '')}</p></div>`).join('') || '<div class="empty-small">Draft rejection recorded.</div>'}
       </section>` : '';
 
     return `
       <section class="panel">
         <div class="panel-title-row">
-          <div><h2>Case file</h2><p class="sub">Each claim cites the evidence line it rests on. Enter your name, approve or reject claims, then export the case file.</p></div>
+          <div><h2>Case file</h2><p class="sub">Enter your name, then approve or reject each cited claim before export.</p></div>
           <span class="pill ${verified === claims.length ? 'solid' : 'outline'}">${esc(verified)} OF ${esc(claims.length)} CLAIMS VERIFIED</span>
         </div>
         <div class="net-tabs">${netTabs}</div>
@@ -633,7 +622,7 @@
             <div class="gate-status"><b>Human gate.</b> ${esc(gateStatus)}</div>
           </div>
           <div class="gate-bottom">
-            <div class="gate-note">Export unlocks after one claim is approved. The file lists every claim, its citations, file hashes and the custody log.</div>
+            <div class="gate-note">Export unlocks after one approval. The file lists claims, citations, file hashes and the custody log.</div>
             <button class="btn solid small" type="button" data-act="export-core" data-net="${esc(selId)}">EXPORT CASE FILE</button>
           </div>
         </div>
@@ -646,12 +635,12 @@
       </section>
 
       <section class="panel">
-        <div class="panel-title-row"><div><h2>Claims · ${esc(selId)} · ${esc(net.name)}</h2><p class="sub">The agent has no approve or export tool. Claims stay proposed until a named investigator decides.</p></div><span class="pill outline">${esc(claims.length)} CLAIMS</span></div>
+        <div class="panel-title-row"><div><h2>Claims · ${esc(selId)} · ${esc(net.name)}</h2><p class="sub">Claims stay proposed until a named investigator decides.</p></div><span class="pill outline">${esc(claims.length)} CLAIMS</span></div>
         ${claimsHtml}
       </section>
 
       <section class="panel">
-        <div class="panel-title-row"><div><h2>Timeline</h2><p class="sub">First and latest complaint, first ledger credit and largest onward transfer. Every event cites its source line.</p></div></div>
+        <div class="panel-title-row"><div><h2>Timeline</h2><p class="sub">Key events, each with a source line.</p></div></div>
         ${timelineHtml}
       </section>
 
@@ -692,12 +681,11 @@
     return `
       <section class="panel">
         <div class="panel-title-row">
-          <div><h2>Dashed leads · not merged</h2><p class="sub">${esc(weak)} weak bridges and ${esc(script)} script matches found. A weak bridge is one identifier shared by only 2 complaints. Script similarity is matching wording with no shared identifier. A person must confirm either one.</p></div>
+          <div><h2>Dashed leads · not merged</h2><p class="sub">${esc(weak)} weak bridge${weak === 1 ? '' : 's'} · ${esc(script)} script match${script === 1 ? '' : 'es'}. A weak bridge shares one identifier across 2 complaints. Script similarity matches wording. A person must confirm both.</p></div>
           <span class="pill outline">${esc(leads.length)} LEADS</span>
         </div>
       </section>
-      ${leads.length ? cards : `<section class="panel"><div class="empty-small">No dashed leads. Every complaint is either in a network or fully separate.</div></section>`}
-      <section class="panel"><div class="mini-note" style="margin-top:0">Why this matters: a shared identifier is a lead, not proof of guilt. Mule account holders may themselves be victims. A dashed lead becomes a network only after a person checks the source lines and confirms it.</div></section>`;
+      ${leads.length ? cards : `<section class="panel"><div class="empty-small">No dashed leads. Every complaint is either in a network or fully separate.</div></section>`}`;
   }
 
   // --------------------------------------------------------------- custody
@@ -746,17 +734,16 @@
     return `
       <section class="panel">
         <div class="panel-title-row">
-          <div><h2>Verify custody</h2><p class="sub">Recomputes the SHA-256 hash of every case evidence file and every media evidence file, and checks both hash-chained custody logs. A changed file or an edited log entry is detected.</p></div>
+          <div><h2>Verify custody</h2><p class="sub">Re-hashes all case and media files, then checks both custody logs.</p></div>
           <button class="btn solid small" type="button" data-act="verify-all">VERIFY CUSTODY</button>
         </div>
         ${reportBoxHtml(cust.report, 'Case evidence')}
         ${reportBoxHtml(labCust.report, 'Media evidence')}
-        <div class="mini-note">The export lists file hashes to help prepare a certificate. It is not a certificate: under section 63(4) of the Bharatiya Sakshya Adhiniyam, a certificate needs a hash and an expert certification.</div>
       </section>
 
       <section class="panel">
         <div class="panel-title-row">
-          <div><h2>Evidence manifest · ${esc(files.length)} files</h2><p class="sub">SHA-256 recorded when the dataset is loaded. ${c.dataset ? 'Dataset: ' + esc(c.dataset.title || '') : ''}</p></div>
+          <div><h2>Evidence manifest · ${esc(files.length)} files</h2><p class="sub">${c.dataset ? esc(c.dataset.title || '') + ' · ' : ''}SHA-256 recorded at load.</p></div>
           <input id="manifestFilter" class="input" style="max-width:260px" type="search" placeholder="Filter files…">
         </div>
         <div class="manifest-box">
@@ -766,14 +753,14 @@
       </section>
 
       <section class="panel">
-        <div class="panel-title-row"><div><h2>Custody log</h2><p class="sub">Append-only. Each entry carries the previous hash, its own hash, the actor and the time.</p></div><span class="pill outline">${esc((cust.entries || []).length)} ENTRIES</span></div>
+        <div class="panel-title-row"><div><h2>Custody log</h2><p class="sub">Append-only. Each entry carries the previous hash.</p></div><span class="pill outline">${esc((cust.entries || []).length)} ENTRIES</span></div>
         <div class="custody-log" style="max-height:360px">${logHtml(cust.entries || [])}</div>
       </section>
 
       <section class="panel">
         <div class="sub-section" style="margin-top:0;padding-top:0;border-top:0">
           <h3>Media evidence custody</h3>
-          <p class="sub">Files uploaded in the Evidence tab are stored locally and hashed on arrival. AI reading and human decisions are written to this second hash chain.</p>
+          <p class="sub">Evidence tab files, hashed on arrival. AI reads and decisions use this second hash chain.</p>
           <div class="manifest-box" style="margin-bottom:14px">
             <div class="manifest-row head"><div>File</div><div class="manifest-kind">Kind</div><div class="manifest-num m-hide">Size</div><div class="m-hash">SHA-256</div></div>
             ${labManifest}
@@ -836,14 +823,13 @@
     const ai = l.ai || {};
     const evs = currentEvidence();
     const notice = ai.enabled
-      ? `<div class="notice ai"><strong>AI is live (${esc(ai.model || ai.provider)}).</strong> Images and PDFs get OCR / vision reading, audio and video get transcription, and each file gets cited draft claims. Review every quote before you approve.</div>`
-      : `<div class="notice"><strong>Offline rules are active.</strong> ${esc(ai.reason || 'Set GEMINI_API_KEY to turn on AI.')}${l.lastAiError ? `<br><strong>Last AI error:</strong> ${esc(l.lastAiError)}` : ''}</div>`;
+      ? `<div class="notice ai"><strong>AI is live (${esc(ai.model || ai.provider)}).</strong> AI reads images, audio, video and PDFs, and drafts cited claims. Review every quote.</div>`
+      : `<div class="notice"><strong>Offline rules.</strong> ${esc(ai.reason ? ai.reason.replace(/^Offline rules are active\.\s*/i, '') : 'Set GEMINI_API_KEY to turn on AI.')}${l.lastAiError ? `<br><strong>Last AI error:</strong> ${esc(l.lastAiError)}` : ''}</div>`;
     return `
-      <div class="grid two">
-        <section class="panel upload-panel">
+      <section class="panel upload-panel">
           <div class="panel-head">
-            <div><h2>Add evidence</h2><p class="sub">Screenshot, call recording, video, bank statement or note. Files stay on this machine.</p></div>
-            <span class="pill outline">LOCAL ONLY</span>
+            <div><h2>Add evidence</h2><p class="sub">Images, audio, video, PDFs and notes. Files stay local.</p></div>
+            <div class="hero-buttons"><button class="btn ghost small" type="button" data-act="demo-media">LOAD DEMO</button><button class="btn ghost small" type="button" data-act="clear-media">CLEAR</button></div>
           </div>
           <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload evidence files" data-act="pick-files">
             <div class="drop-icon"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
@@ -863,32 +849,10 @@
           ${notice}
         </section>
 
-        <section class="panel">
-          <div class="panel-head">
-            <div><h2>Multimodal pipeline</h2><p class="sub">The original Case Link rules stay in charge of linking. AI adds reading and draft findings.</p></div>
-            <div class="hero-buttons"><button class="btn solid small" type="button" data-act="demo-media">LOAD DEMO MEDIA</button><button class="btn ghost small" type="button" data-act="clear-media">CLEAR MEDIA</button></div>
-          </div>
-          <div class="media-strip" style="margin-top:0">
-            <div class="ms-cell"><b>${esc(ls().evidence || 0)}</b><span>Evidence files</span></div>
-            <div class="ms-cell"><b>${esc(ls().identifiers || 0)}</b><span>Identifiers extracted</span></div>
-            <div class="ms-cell"><b>${esc(ls().links || 0)}</b><span>Cross-modal links</span></div>
-            <div class="ms-cell"><b>${esc(ls().claims || 0)}</b><span>AI draft claims</span></div>
-          </div>
-          <ol class="steps">
-            <li><b>Upload or paste</b> an image, audio, video, PDF, text note or CSV. Each file is stored and hashed (SHA-256).</li>
-            <li><b>Read:</b> offline rules read text and PDFs. With GEMINI_API_KEY, AI reads images (OCR), audio/video (transcript) and PDFs, and proposes identifiers and claims with quotes.</li>
-            <li><b>Validate:</b> identifiers and citations are checked against the source text. Unsupported ones are dropped.</li>
-            <li><b>Link and rank:</b> identifiers link to NET-A, NET-B, NET-C or to other media files. Ranking adds media strength, support, network match and AI discovery.</li>
-            <li><b>Human gate:</b> approve or reject each AI draft claim with your name before exporting.</li>
-          </ol>
-          <div style="margin-top:12px"><button class="btn ghost small" type="button" data-act="tab" data-tab="ai">OPEN AI INVESTIGATOR →</button></div>
-        </section>
-      </div>
-
       <div class="grid main-grid">
         <section class="panel evidence-panel">
           <div class="panel-head">
-            <div><h2>Evidence <span id="evCount" class="count"></span></h2><p class="sub">Select a card to see OCR, transcript, identifiers and AI draft claims.</p></div>
+            <div><h2>Evidence <span id="evCount" class="count"></span></h2><p class="sub">Select a card to inspect its content.</p></div>
           </div>
           <div class="search-row">
             <input id="evidenceSearch" class="input" type="search" value="${esc(state.query)}" placeholder="Search evidence, quotes, identifiers…">
@@ -902,7 +866,7 @@
           <div id="evidenceEmpty" class="empty hidden">
             <div class="empty-mark">∅</div>
             <div class="empty-title">No evidence yet</div>
-            <p>Load the synthetic demo bundle to see a payment receipt image, a call recording, a bank statement PDF and a follow-up note. Or upload your own files.</p>
+            <p>Load the demo bundle or upload your own files.</p>
             <button class="btn solid small" type="button" data-act="demo-media">LOAD DEMO MEDIA</button>
           </div>
         </section>
@@ -911,11 +875,11 @@
 
       <div class="grid two">
         <section class="panel">
-          <div class="panel-head"><div><h2>Cross-modal links <span id="labLinkCount" class="count"></span></h2><p class="sub">Same identifier, different media. AI-found identifiers stay labelled as leads.</p></div></div>
+          <div class="panel-head"><div><h2>Cross-modal links <span id="labLinkCount" class="count"></span></h2><p class="sub">Same identifier across media. AI-found links stay leads.</p></div></div>
           <div id="labLinkList" class="link-list"></div>
         </section>
         <section class="panel">
-          <div class="panel-head"><div><h2>Media-aware ranking</h2><p class="sub">Score = evidence type strength + cross-file support + known-network match + AI discovery. Every point has a reason.</p></div></div>
+          <div class="panel-head"><div><h2>Media-aware ranking</h2><p class="sub">Type strength + file support + network match + AI discovery.</p></div></div>
           <div id="labRankList" class="rank-list"></div>
         </section>
       </div>`;
@@ -1081,7 +1045,7 @@
           <div class="rank-val">${highlight(r.display || r.value || '', state.query)}</div>
           <div class="rank-type">${esc(r.typeLabel || r.type)} · seen in ${support} file${support === 1 ? '' : 's'}</div>
           <ul class="rank-reasons">${(r.reasons || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-          <div class="rank-tags">${(r.mediaTypes || []).map((m) => `<span class="rank-tag">${esc(KIND_LABEL[m] || m)}</span>`).join('')}${(r.networkIds || []).map((n) => `<span class="rank-tag" style="border-color:#000;color:#000">${esc(n)}</span>`).join('')}</div>
+          <div class="rank-tags">${(r.mediaTypes || []).map((m) => `<span class="rank-tag">${esc(KIND_LABEL[m] || m)}</span>`).join('')}${(r.networkIds || []).map((n) => `<span class="rank-tag" style="border-color:#071c3a;color:#071c3a;background:#ebf1f7">${esc(n)}</span>`).join('')}</div>
         </div>
         <div class="rank-score"><b>${Math.round(Number(r.score) || 0)}</b><span>${esc(r.tier || '')}</span><div class="rank-bar"><i style="width:${Math.max(0, Math.min(100, Number(r.score) || 0))}%"></i></div></div>
       </button>`;
@@ -1118,27 +1082,27 @@
       : '<div class="empty-small">No case brief yet. Load the demo media or add evidence, then refresh the brief.</div>';
 
     const features = [
-      ['Image OCR &amp; vision', 'Read payment receipts, chat screenshots and bank SMS. Each identifier cites the OCR line.'],
-      ['Audio &amp; video transcription', 'Transcribe scam calls and screen recordings with timestamps and speaker labels.'],
-      ['PDF &amp; document reading', 'Read statements and forms, including pages with no text layer when AI vision is on.'],
-      ['Cross-modal leads', 'Match the same phone, UPI ID or account across text, image, audio and PDF. AI-found links stay labelled leads.'],
-      ['AI investigator &amp; brief', 'Ask questions across every file and get a short case brief with verified, clickable citations.'],
-      ['Human gate', 'AI draft claims stay proposed until a named investigator approves or rejects them. The AI has no approve or export tool.'],
+      ['Image OCR &amp; vision', 'Read receipts, chat screenshots and bank SMS. Each identifier cites the OCR line.'],
+      ['Audio &amp; video transcription', 'Transcribe calls and recordings with timestamps and speaker labels.'],
+      ['PDF &amp; document reading', 'Read statements and forms, including scans when AI vision is on.'],
+      ['Cross-modal leads', 'Match one identifier across text, image, audio and PDF. AI links stay leads.'],
+      ['AI investigator &amp; brief', 'Ask across every file and get a brief with verified citations.'],
+      ['Human gate', 'AI cannot approve or export. A named investigator decides each draft.'],
     ];
     return `
       <section class="panel">
         <div class="panel-title-row">
-          <div><h2>AI Investigator <span class="pill inline-pill ${ai.enabled ? 'solid' : 'outline'}">${ai.enabled ? 'AI LIVE · ' + esc(String(ai.provider || '').toUpperCase()) : 'OFFLINE RULES'}</span></h2><p class="sub">${ai.enabled ? 'Gemini model ' + esc(ai.model || '') + ' reads media and answers questions. Every answer must quote the evidence.' : esc(ai.reason || 'Set GEMINI_API_KEY to turn on AI reading and answers.')}</p></div>
+          <div><h2>AI Investigator <span class="pill inline-pill ${ai.enabled ? 'solid' : 'outline'}">${ai.enabled ? 'AI LIVE · ' + esc(String(ai.provider || '').toUpperCase()) : 'OFFLINE RULES'}</span></h2><p class="sub">${ai.enabled ? 'Gemini model ' + esc(ai.model || '') + ' reads media and answers questions. Every answer must quote the evidence.' : esc((ai.reason || 'Set GEMINI_API_KEY to turn on AI reading and answers.').replace(/^Offline rules are active\.\s*/i, ''))}</p></div>
           <button class="btn ghost small" type="button" data-act="tab" data-tab="evidence">OPEN EVIDENCE →</button>
         </div>
         <div class="ai-feature-list">${features.map((f) => `<div class="ai-feature"><b>${f[0]}</b><p>${f[1]}</p></div>`).join('')}</div>
         <div class="code-line">export GEMINI_API_KEY=your_key_here &amp;&amp; python multimodal/server.py --port 8080 --demo</div>
-        <div class="mini-note">The AI only proposes text, identifiers and claims. Identifiers must exist in the source text (or OCR/transcript), and citations are checked before display. Prompts treat evidence as untrusted data and give the model no tools.</div>
+        <div class="mini-note">AI only proposes text, identifiers and claims. Citations are checked before display. Evidence is treated as untrusted data and the model has no tools.</div>
       </section>
 
       <div class="grid two">
         <section class="panel ask-panel">
-          <div class="panel-head"><div><h2>Ask the evidence</h2><p class="sub">Ask a question across every file. Each answer cites a location and quote.</p></div><span class="pill ${ask && ask.mode === 'ai' ? 'solid' : 'outline'}">${ask && ask.mode === 'ai' ? 'AI ANSWER' : 'OFFLINE SEARCH'}</span></div>
+          <div class="panel-head"><div><h2>Ask the evidence</h2><p class="sub">Every answer cites a location and quote.</p></div><span class="pill ${ask && ask.mode === 'ai' ? 'solid' : 'outline'}">${ask && ask.mode === 'ai' ? 'AI ANSWER' : 'OFFLINE SEARCH'}</span></div>
           <div class="inline-form">
             <input id="askInput" class="input" type="text" placeholder="Ask: which files mention wealthgain.help@ybl?">
             <button class="btn solid small" type="button" data-act="ask">ASK</button>
@@ -1154,22 +1118,12 @@
 
         <section class="panel brief-panel">
           <div class="panel-head">
-            <div><h2>AI case brief <span class="pill inline-pill ${brief && brief.mode === 'ai' ? 'solid' : 'outline'}">${brief && brief.mode === 'ai' ? 'AI BRIEF' : 'OFFLINE BRIEF'}</span></h2><p class="sub">A short read on all media evidence, plus next steps. Citations must quote the source file.</p></div>
+            <div><h2>AI case brief <span class="pill inline-pill ${brief && brief.mode === 'ai' ? 'solid' : 'outline'}">${brief && brief.mode === 'ai' ? 'AI BRIEF' : 'OFFLINE BRIEF'}</span></h2><p class="sub">All media evidence, plus next steps.</p></div>
             <button class="btn ghost small" type="button" data-act="refresh-brief">REFRESH BRIEF</button>
           </div>
           <div id="caseBrief" class="brief-body">${briefHtml}</div>
         </section>
-      </div>
-
-      <section class="panel">
-        <div class="panel-title-row"><div><h2>How AI connects to the Case Link rules</h2><p class="sub">The original five tabs still use the deterministic rules. AI findings never bypass the human gate.</p></div></div>
-        <div class="media-strip" style="margin-top:0">
-          <div class="ms-cell"><b>${esc(ls().aiClaims || 0)}</b><span>AI draft claims</span></div>
-          <div class="ms-cell"><b>${esc(ls().approvedClaims || 0)}</b><span>Approved by investigator</span></div>
-          <div class="ms-cell"><b>${esc(ls().crossModalLinks || 0)}</b><span>Cross-media links</span></div>
-          <div class="ms-cell"><b>${esc(ls().networkLinks || 0)}</b><span>Links to known networks</span></div>
-        </div>
-      </section>`;
+      </div>`;
   }
 
   // ----------------------------------------------------------------- modal
